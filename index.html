@@ -190,7 +190,7 @@ main{padding:14px 16px calc(var(--sb) + 28px)}
     </div>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Código, producto o vehículo" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <input id="q" type="search" name="buscar-producto" placeholder="Código, producto o vehículo" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocorrect="off" spellcheck="false" enterkeyhint="search">
       <button class="x oculto" id="limpiar" aria-label="Borrar búsqueda">✕</button>
     </div>
     <div class="cats" id="cats"></div>
@@ -276,7 +276,7 @@ main{padding:14px 16px calc(var(--sb) + 28px)}
 
     <div id="bloque-pin" class="oculto">
       <h3>Clave del equipo</h3>
-      <input class="campo" id="in-pin" type="password" inputmode="numeric" placeholder="PIN">
+      <input class="campo" id="in-pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="one-time-code" name="pin-equipo">
     </div>
 
     <h3>Instalar en el celular</h3>
@@ -487,6 +487,13 @@ if ('IntersectionObserver' in window) {
   new IntersectionObserver(function (es) { if (es[0].isIntersecting) masItems(); }, { rootMargin: '600px' }).observe($('centinela'));
 }
 
+/* el navegador a veces completa el buscador con un nombre guardado: si no lo escribió la persona, se borra */
+var escribio = false;
+$('q').addEventListener('keydown', function () { escribio = true; });
+$('q').addEventListener('paste', function () { escribio = true; });
+function sinAutocompletar() { var q = $('q'); if (q.value && !escribio) { q.value = ''; $('limpiar').classList.add('oculto'); limite = 40; if (catalogo.length) render(); } }
+[300, 1200, 2500].forEach(function (t) { setTimeout(sinAutocompletar, t); });
+$('q').addEventListener('input', function (e) { if (!escribio && e.inputType !== 'insertText' && e.inputType !== 'insertFromPaste' && e.inputType !== 'deleteContentBackward') { sinAutocompletar(); return; } escribio = true; });
 $('q').addEventListener('input', function () { $('limpiar').classList.toggle('oculto', !this.value); limite = 40; render(); });
 $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { var p = $('lista').querySelector('.item'); if (p) p.click(); } });
 $('limpiar').onclick = function () { $('q').value = ''; this.classList.add('oculto'); limite = 40; render(); $('q').focus(); };
