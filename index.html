@@ -117,6 +117,24 @@ main{padding:14px 16px calc(var(--sb) + 28px)}
   background:rgba(0,0,0,.6);color:#fff;font:600 10px var(--mono);padding:3px 6px;border-radius:6px}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:g .8s linear infinite}
 @keyframes g{to{transform:rotate(360deg)}}
+.sec .btn-ref{border:0;background:none;color:var(--accent);font-size:12px;font-weight:700;font-family:inherit;letter-spacing:.04em;text-transform:uppercase;padding:6px 0;cursor:pointer}
+.drv{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#fff;border:1px solid var(--line);padding:0;cursor:pointer}
+.drv img{width:100%;height:100%;object-fit:contain;display:block}
+.drv .tag{position:absolute;left:6px;top:6px;font-size:10px;font-weight:700;line-height:1;padding:4px 6px;border-radius:6px;background:var(--ok);color:#fff}
+.drv .tag.proc{background:#8a8f96}
+.drv .nom{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.6);color:#fff;font:600 10px var(--mono);padding:3px 6px;border-radius:6px}
+.drv.cargando{background:linear-gradient(90deg,#ececea,#f6f6f4,#ececea);background-size:200% 100%;animation:sh 1.2s infinite linear}
+@keyframes sh{to{background-position:-200% 0}}
+.visor{position:fixed;inset:0;z-index:80;background:#0b0c0d;display:flex;flex-direction:column;animation:vin .18s ease-out}
+@keyframes vin{from{opacity:0}}
+.visor .vb{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;color:#fff}
+.visor .vb b{font:700 14px var(--mono);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.visor .vb button{border:0;border-radius:12px;background:#2a2c2f;color:#fff;font-size:14px;font-weight:700;font-family:inherit;padding:10px 14px;cursor:pointer}
+.visor .vi{flex:1;display:grid;place-items:center;padding:8px;min-height:0}
+.visor .vi img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:6px}
+.visor .vp{display:flex;gap:10px;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.visor .vp button{flex:1;border:0;border-radius:14px;padding:15px 10px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;background:#2a2c2f;color:#fff}
+.visor .vp .del{background:#d92d20}.visor .vp .del.seguro{background:#fff;color:#d92d20}
 .vacio-fotos{border:2px dashed #d3d3cd;border-radius:16px;padding:26px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5}
 .vacio-fotos svg{width:34px;height:34px;margin:0 auto 8px;color:#b9bbbf}
 
@@ -225,7 +243,9 @@ main{padding:14px 16px calc(var(--sb) + 28px)}
     </div>
     <div class="tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
       <div>Vistas sugeridas: <b>frente, perfil, 3/4 y detalle</b>. Producto centrado, sobre el fondo blanco y sin zoom.</div></div>
-    <div class="sec"><span>Fotos de esta sesión</span><span id="s-cant"></span></div>
+    <div class="sec"><span>En Drive <span id="d-cant"></span></span><button class="btn-ref" id="d-ref" type="button">Actualizar</button></div>
+    <div class="grid" id="drv"></div>
+    <div class="sec oculto" id="sec-sub"><span>Subiendo ahora</span><span id="s-cant"></span></div>
     <div class="grid" id="fotos"></div>
     <div class="vacio-fotos" id="vacio-fotos">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6H7l1.6-2.2h6.8L17 6h1.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg>
@@ -263,7 +283,7 @@ main{padding:14px 16px calc(var(--sb) + 28px)}
       <li><b>Android (Chrome):</b> menú ⋮ → <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.</li>
       <li><b>iPhone (Safari):</b> botón Compartir → <b>Agregar a inicio</b>.</li>
     </ol>
-    <div class="pie">Las fotos pendientes quedan guardadas en el celular hasta que se suben.<br>Versión 4.0</div>
+    <div class="pie">Las fotos pendientes quedan guardadas en el celular hasta que se suben.<br>Versión 4.1</div>
   </div>
 </div>
 
@@ -482,9 +502,10 @@ function abrir(p, sinHistoria) {
   document.body.style.overflow = 'hidden';
   $('v-prod').querySelector('.p-body').scrollTop = 0;
   if (!sinHistoria) history.pushState({ p: p.id }, '');
+  cargarDrive(p.c);
 }
 function cerrarProd() {
-  actual = null;
+  actual = null; clearTimeout(sondeo);
   $('v-prod').classList.add('oculto');
   document.body.style.overflow = '';
   render(); resumen();
@@ -501,7 +522,9 @@ function renderProd() {
   $('p-cod').textContent = actual.c;
   $('p-desc').textContent = actual.d;
   $('p-meta').textContent = actual.cat + ' · ' + actual.s;
-  var bd = $('p-n'); bd.textContent = actual.n ? nFotos(actual.n) + ' en Drive' : 'Todavía sin fotos en Drive'; bd.className = 'badge' + (actual.n ? ' si' : '');
+  var dd = drive[actual.c], n = dd && dd.listo ? dd.grupos.length : actual.n;
+  var bd = $('p-n'); bd.textContent = n ? nFotos(n) + ' en Drive' : 'Todavía sin fotos en Drive'; bd.className = 'badge' + (n ? ' si' : '');
+  renderDrive();
   $('p-dup').classList.toggle('oculto', !actual.dup);
   $('p-dup').textContent = '⚠ Este código se repite en el catálogo. Confirmá que sea esta variante (fila ' + actual.dup + ' de la planilla).';
   renderFotos();
@@ -509,9 +532,12 @@ function renderProd() {
 
 function renderFotos() {
   if (!actual) return;
-  var arr = Object.keys(sesion).map(function (k) { return sesion[k]; }).filter(function (f) { return f.id === actual.id; });
+  var dd = drive[actual.c], enDrive = {};
+  (dd ? dd.grupos : []).forEach(function (x) { enDrive[x.k] = 1; });
+  var arr = Object.keys(sesion).map(function (k) { return sesion[k]; }).filter(function (f) { return f.id === actual.id && !(f.estado === 'ok' && f.nombre && enDrive[claveFoto(f.nombre)]) && !(f.estado === 'ok' && dd && dd.listo && f.visto); });
   arr.sort(function (a, b) { return b.creado - a.creado; });
-  $('vacio-fotos').classList.toggle('oculto', arr.length > 0);
+  $('sec-sub').classList.toggle('oculto', !arr.length);
+  $('vacio-fotos').classList.toggle('oculto', arr.length > 0 || !!(dd && dd.grupos.length) || !!(dd && dd.cargando));
   $('s-cant').textContent = arr.length ? arr.length : '';
   var g = $('fotos'); g.innerHTML = '';
   arr.forEach(function (f) {
@@ -531,6 +557,80 @@ function renderFotos() {
     d.appendChild(st); g.appendChild(d);
   });
 }
+
+/* ---------- Fotos que ya están en el Drive (las mismas que usa la página de planos) ---------- */
+var URL_LISTA = 'https://script.google.com/macros/s/AKfycbz9oK4xBJWVV11J_pDizWrZAlLYYYr38NtG98MoVGqTERJLfwzh0BUF4QbVdgDWueqy/exec';
+var drive = {};          // codigo -> {cargando, grupos:[{k, fb, orig}], err}
+var sondeo = null;
+function claveFoto(n) { var m = String(n).toUpperCase().match(/^(.+?_\d+)/); return m ? m[1] : String(n).toUpperCase(); }
+function miniDrive(id, sz) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (sz || 500); }
+function porScript(img, id) {
+  if (img.dataset.alt) return; img.dataset.alt = 1;
+  fetch(URL_LISTA + '?foto=' + encodeURIComponent(id)).then(function (r) { return r.json(); })
+    .then(function (j) { if (j.b64) img.src = 'data:' + (j.mime || 'image/jpeg') + ';base64,' + j.b64; }).catch(function () {});
+}
+function cargarDrive(cod, callado) {
+  if (DEMO || !URL_LISTA) return Promise.resolve();
+  var d = drive[cod] || (drive[cod] = { grupos: [] });
+  if (!callado) d.cargando = true; if (actual && actual.c === cod) renderDrive();
+  return fetch(URL_LISTA + '?lista=' + encodeURIComponent(cod) + '&t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      var g = {};
+      (j.fotos || []).forEach(function (f) { var k = claveFoto(f.n), x = g[k] || (g[k] = { k: k, t: f.t }); if (f.o) { if (!x.orig || x.orig.t < f.t) x.orig = f; } else { if (!x.fb || x.fb.t < f.t) x.fb = f; } if (f.t > x.t) x.t = f.t; });
+      d.grupos = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.k < b.k ? 1 : -1; });
+      d.err = null; d.cargando = false; d.listo = true;
+      var p = catalogo.filter(function (x) { return x.c === cod; })[0]; if (p) p.n = d.grupos.length;
+    })
+    .catch(function () { d.err = true; d.cargando = false; })
+    .then(function () {
+      if (actual && actual.c === cod) { renderProd(); }
+      clearTimeout(sondeo);
+      if (actual && actual.c === cod && d.grupos.some(function (x) { return !x.fb; })) sondeo = setTimeout(function () { cargarDrive(cod, true); }, 20000);
+    });
+}
+function renderDrive() {
+  if (!actual) return;
+  var d = drive[actual.c] || { grupos: [] }, g = $('drv'); g.innerHTML = '';
+  $('d-cant').textContent = d.grupos.length ? '· ' + d.grupos.length : '';
+  if (d.cargando && !d.grupos.length) { for (var i = 0; i < 3; i++) { var sk = document.createElement('div'); sk.className = 'drv cargando'; g.appendChild(sk); } return; }
+  if (d.err && !d.grupos.length) { g.innerHTML = '<div class="vacio-fotos" style="grid-column:1/-1">No se pudo leer el Drive. Tocá <b>Actualizar</b>.</div>'; return; }
+  d.grupos.forEach(function (x) {
+    var f = x.fb || x.orig, b = document.createElement('button'); b.type = 'button'; b.className = 'drv';
+    var img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.src = miniDrive(f.id, 400); img.onerror = function () { porScript(img, f.id); }; b.appendChild(img);
+    var tg = document.createElement('span'); tg.className = 'tag' + (x.fb ? '' : ' proc'); tg.textContent = x.fb ? 'Fondo blanco' : 'Sacando fondo…'; b.appendChild(tg);
+    var nm = document.createElement('span'); nm.className = 'nom'; nm.textContent = x.k; b.appendChild(nm);
+    b.onclick = function () { verFoto(x); };
+    g.appendChild(b);
+  });
+}
+function verFoto(x) {
+  var cod = actual.c, cual = x.fb ? 'fb' : 'orig';
+  var v = document.createElement('div'); v.className = 'visor'; v.setAttribute('role', 'dialog');
+  v.innerHTML = '<div class="vb"><b></b><button type="button" data-cerrar>Cerrar</button></div><div class="vi"><img alt=""></div><div class="vp">' + (x.fb && x.orig ? '<button type="button" data-alt></button>' : '') + '<button type="button" class="del" data-del>Eliminar foto</button></div>';
+  document.body.appendChild(v);
+  var img = v.querySelector('img'), alt = v.querySelector('[data-alt]');
+  function pintar() { var f = x[cual]; img.dataset.alt = ''; img.src = miniDrive(f.id, 1600); img.onerror = function () { porScript(img, f.id); }; v.querySelector('b').textContent = f.n + (cual === 'fb' ? ' · fondo blanco' : ' · original'); if (alt) alt.textContent = cual === 'fb' ? 'Ver original' : 'Ver fondo blanco'; }
+  pintar();
+  if (alt) alt.onclick = function () { cual = cual === 'fb' ? 'orig' : 'fb'; pintar(); };
+  function cerrar() { v.remove(); window.removeEventListener('popstate', cerrar); }
+  v.querySelector('[data-cerrar]').onclick = cerrar;
+  var del = v.querySelector('[data-del]');
+  del.onclick = function () {
+    if (!del.classList.contains('seguro')) { del.classList.add('seguro'); del.textContent = '¿Seguro? Se borra original y fondo blanco'; return; }
+    del.disabled = true; del.textContent = 'Eliminando…';
+    fetch(URL_LISTA, { method: 'POST', body: JSON.stringify({ accion: 'borrar', id: (x.orig || x.fb).id }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) throw new Error(j.error || 'No se pudo borrar');
+        var d = drive[cod]; if (d) { d.grupos = d.grupos.filter(function (y) { return y !== x; }); var p = porId[actual.id]; if (p) p.n = d.grupos.length; }
+        cerrar(); renderProd(); vibrar(30); toast('Foto eliminada del Drive (' + j.borradas + ' archivo' + (j.borradas === 1 ? '' : 's') + ')');
+        setTimeout(function () { cargarDrive(cod, true); }, 1500);
+      })
+      .catch(function (e) { del.disabled = false; del.classList.remove('seguro'); del.textContent = 'Eliminar foto'; toast(/script|json|Unexpected/i.test(e.message) ? 'Falta actualizar el script de Google para poder borrar' : e.message, 4000); });
+  };
+}
+$('d-ref').onclick = function () { if (actual) cargarDrive(actual.c); };
 
 /* ---------- Tomar fotos ---------- */
 $('in-cam').addEventListener('change', function () { agregar(this); });
@@ -619,6 +719,7 @@ function bombear() {
             var s = sesion[it.uid] || (sesion[it.uid] = { uid: it.uid, id: it.id, creado: it.creado });
             s.estado = 'ok'; s.nombre = r.nombre;
             if (porId[it.id]) porId[it.id].n = r.total;
+            setTimeout(function () { cargarDrive(it.codigo || (porId[it.id] || {}).c, true); }, 2500);
             vibrar(35);
             refrescar(); siguiente();
           });
