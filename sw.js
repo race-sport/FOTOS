@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que abra rápido y aun sin señal.
 // Si cambiás algo de la app, subí este número para forzar la actualización.
-const VERSION = 'fotos-v4-3';
+const VERSION = 'fotos-v4-4';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
